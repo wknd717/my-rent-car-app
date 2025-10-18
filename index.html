@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Управление автопарком - Аренда автомобилей</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <!-- Login Page -->
+    <div id="loginPage" class="login-page">
+        <div class="login-container">
+            <div class="login-header">
+                <h2>🚗 АвтоАренда</h2>
+                <p>Вход в систему управления</p>
+            </div>
+            <form id="loginForm" class="login-form">
+                <div class="form-group">
+                    <label class="form-label">Логин</label>
+                    <input type="text" id="loginUsername" class="form-control" required placeholder="admin">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Пароль</label>
+                    <input type="password" id="loginPassword" class="form-control" required placeholder="admin123">
+                </div>
+                <button type="submit" class="btn btn--primary btn--full-width">Войти</button>
+            </form>
+            <div class="demo-accounts">
+                <h4>Демо-аккаунты:</h4>
+                <p><strong>admin</strong> / admin123 - Администратор</p>
+                <p><strong>manager</strong> / manager123 - Менеджер</p>
+                <p><strong>accountant</strong> / acc123 - Бухгалтер</p>
+                <p><strong>operator</strong> / op123 - Оператор</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="app" id="mainApp" style="display: none;">
+        <!-- Database Status Banner -->
+        <div id="databaseBanner" class="demo-banner" style="display: none; background: linear-gradient(135deg, #28a745, #20c997);">
+            <div class="demo-banner-content">
+                <div class="demo-banner-icon">🚀</div>
+                <div class="demo-banner-text">
+                    <strong>ОБЛАЧНАЯ БАЗА:</strong> Подключение к Supabase активно
+                    <br><small>✅ Данные сохраняются в реальном времени и доступны откуда угодно</small>
+                </div>
+                <button class="demo-banner-close" onclick="hideDatabaseBanner()">&times;</button>
+            </div>
+        </div>
+
+        <!-- Header with User Info -->
+        <header class="app-header">
+            <div class="header-content">
+                <span class="header-title">🚗 АвтоАренда</span>
+                <div class="user-info">
+                    <span id="currentUserName">Пользователь</span>
+                    <span id="currentUserRole" class="user-role">роль</span>
+                    <button class="btn btn--outline btn--sm" onclick="logout()">Выйти</button>
+                </div>
+            </div>
+        </header>
+
+        <div class="app-content">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>🚗 АвтоАренда</h2>
+                <button class="sidebar-toggle" id="sidebarToggle">☰</button>
+            </div>
+            <ul class="sidebar-menu">
+                <li><a href="#" data-section="dashboard" class="menu-item active">📊 Дашборд</a></li>
+                <li><a href="#" data-section="vehicles" class="menu-item">🚙 Автомобили</a></li>
+                <li><a href="#" data-section="clients" class="menu-item">👥 Арендаторы</a></li>
+                <li><a href="#" data-section="contracts" class="menu-item">📄 Договоры</a></li>
+                <li><a href="#" data-section="finances" class="menu-item">💰 Финансы</a></li>
+                <li><a href="#" data-section="calendar" class="menu-item">📅 Календарь</a></li>
+                <li><a href="#" data-section="reports" class="menu-item">📈 Отчеты</a></li>
+                <li id="userManagementMenu" style="display: none;"><a href="#" data-section="users" class="menu-item">👥 Управление пользователями</a></li>
+                <li><a href="#" data-section="settings" class="menu-item">⚙️ Настройки</a></li>
+            </ul>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard Section -->
+            <section id="dashboard" class="section active">
+                <div class="section-header">
+                    <h1>Дашборд</h1>
+                    <p>Обзор ключевых показателей бизнеса</p>
+                </div>
+
+                <!-- Key Metrics Cards -->
+                <div class="metrics-grid">
+                    <div class="metric-card">
+                        <div class="metric-icon">💰</div>
+                        <div class="metric-content">
+                            <h3>Общая выручка</h3>
+                            <p class="metric-value" id="totalRevenue">0 ₽</p>
+                            <small class="metric-change positive">+12% за месяц</small>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">📈</div>
+                        <div class="metric-content">
+                            <h3>Чистая прибыль</h3>
+                            <p class="metric-value" id="netProfit">0 ₽</p>
+                            <small class="metric-change positive">+8% за месяц</small>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">📄</div>
+                        <div class="metric-content">
+                            <h3>Активные договоры</h3>
+                            <p class="metric-value" id="activeContracts">0</p>
+                            <small class="metric-change">всего договоров</small>
+                        </div>
+                    </div>
+                    <div class="metric-card">
+                        <div class="metric-icon">🚗</div>
+                        <div class="metric-content">
+                            <h3>Загруженность</h3>
+                            <p class="metric-value" id="occupancyRate">0%</p>
+                            <small class="metric-change">автопарка</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="charts-row">
+                    <div class="chart-container">
+                        <h3>Динамика доходов (6 месяцев)</h3>
+                        <canvas id="revenueChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Загруженность автомобилей</h3>
+                        <canvas id="occupancyChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Notifications &amp; Calendar Preview -->
+                <div class="bottom-row">
+                    <div class="notifications-panel">
+                        <h3>Уведомления</h3>
+                        <div id="notificationsList" class="notifications-list">
+                            <!-- Notifications will be populated by JS -->
+                        </div>
+                    </div>
+                    <div class="calendar-preview">
+                        <h3>Календарь занятости</h3>
+                        <div id="calendarPreview" class="calendar-mini">
+                            <!-- Mini calendar will be populated by JS -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Vehicles Section -->
+            <section id="vehicles" class="section">
+                <div class="section-header">
+                    <h1>Автомобили</h1>
+                    <button class="btn btn--primary" onclick="showAddVehicleModal()">Добавить автомобиль</button>
+                </div>
+
+                <div class="vehicles-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Марка/Модель</th>
+                                <th>Госномер</th>
+                                <th>Год</th>
+                                <th>Пробег</th>
+                                <th>Статус</th>
+                                <th>Класс</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="vehiclesTableBody">
+                            <!-- Table rows will be populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Clients Section -->
+            <section id="clients" class="section">
+                <div class="section-header">
+                    <h1>Арендаторы</h1>
+                    <button class="btn btn--primary" onclick="showAddClientModal()">Добавить арендатора</button>
+                </div>
+
+                <div class="clients-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Имя/Название</th>
+                                <th>Тип</th>
+                                <th>Телефон</th>
+                                <th>Email</th>
+                                <th>Рейтинг</th>
+                                <th>Количество аренд</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clientsTableBody">
+                            <!-- Table rows will be populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Contracts Section -->
+            <section id="contracts" class="section">
+                <div class="section-header">
+                    <h1>Договоры аренды</h1>
+                    <div class="header-actions">
+                        <div class="filter-buttons">
+                            <button class="btn btn--outline filter-btn active" data-filter="all">Все</button>
+                            <button class="btn btn--outline filter-btn" data-filter="active">Активные</button>
+                            <button class="btn btn--outline filter-btn" data-filter="completed">Завершенные</button>
+                        </div>
+                        <button class="btn btn--primary" onclick="showAddContractModal()">Создать договор</button>
+                    </div>
+                </div>
+
+                <div class="contracts-table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>№ договора</th>
+                                <th>Автомобиль</th>
+                                <th>Арендатор</th>
+                                <th>Период</th>
+                                <th>Сумма</th>
+                                <th>Статус</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="contractsTableBody">
+                            <!-- Table rows will be populated by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Finances Section -->
+            <section id="finances" class="section">
+                <div class="section-header">
+                    <h1>Финансы</h1>
+                </div>
+
+                <div class="finance-tabs">
+                    <button class="tab-btn active" data-tab="income">Доходы</button>
+                    <button class="tab-btn" data-tab="expenses">Расходы</button>
+                    <button class="tab-btn" data-tab="payments">Платежи</button>
+                    <button class="tab-btn" data-tab="analytics">Аналитика</button>
+                </div>
+
+                <div id="incomeTab" class="tab-content active">
+                    <div class="tab-header">
+                        <h3>Доходы</h3>
+                        <button class="btn btn--primary" onclick="showAddIncomeModal()">Добавить доход</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Источник</th>
+                                <th>Тип</th>
+                                <th>Сумма</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="incomeTableBody">
+                            <!-- Income entries -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="expensesTab" class="tab-content">
+                    <div class="tab-header">
+                        <h3>Расходы</h3>
+                        <button class="btn btn--primary" onclick="showAddExpenseModal()">Добавить расход</button>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Категория</th>
+                                <th>Автомобиль</th>
+                                <th>Сумма</th>
+                                <th>Описание</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="expensesTableBody">
+                            <!-- Expense entries -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="paymentsTab" class="tab-content">
+                    <div class="tab-header">
+                        <h3>Платежи</h3>
+                    </div>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Дата</th>
+                                <th>Договор</th>
+                                <th>Клиент</th>
+                                <th>Сумма</th>
+                                <th>Статус</th>
+                                <th>Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="paymentsTableBody">
+                            <!-- Payment entries -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="analyticsTab" class="tab-content">
+                    <h3>Финансовая аналитика</h3>
+                    <div class="analytics-charts">
+                        <div class="chart-container">
+                            <h4>Структура доходов</h4>
+                            <canvas id="incomeStructureChart"></canvas>
+                        </div>
+                        <div class="chart-container">
+                            <h4>Структура расходов</h4>
+                            <canvas id="expenseStructureChart"></canvas>
+                        </div>
+                        <div class="chart-container full-width">
+                            <h4>Доходы vs Расходы</h4>
+                            <canvas id="profitChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Calendar Section -->
+            <section id="calendar" class="section">
+                <div class="section-header">
+                    <h1>Календарь бронирования</h1>
+                    <div class="calendar-controls">
+                        <button class="btn btn--outline" onclick="previousMonth()">← Предыдущий</button>
+                        <span id="currentMonth"></span>
+                        <button class="btn btn--outline" onclick="nextMonth()">Следующий →</button>
+                    </div>
+                </div>
+
+                <div class="calendar-container">
+                    <div id="calendarGrid" class="calendar-grid">
+                        <!-- Calendar will be generated by JS -->
+                    </div>
+                </div>
+
+                <div class="calendar-legend">
+                    <div class="legend-item">
+                        <span class="legend-color available"></span>
+                        Свободен
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color rented"></span>
+                        Забронирован
+                    </div>
+                    <div class="legend-item">
+                        <span class="legend-color maintenance"></span>
+                        В ремонте
+                    </div>
+                </div>
+            </section>
+
+            <!-- Reports Section -->
+            <section id="reports" class="section">
+                <div class="section-header">
+                    <h1>Отчеты</h1>
+                </div>
+
+                <div class="reports-container">
+                    <div class="report-card">
+                        <h3>Финансовый отчет</h3>
+                        <p>Доходы и расходы за выбранный период</p>
+                        <div class="report-controls">
+                            <select id="reportPeriod" class="form-control">
+                                <option value="month">За месяц</option>
+                                <option value="quarter">За квартал</option>
+                                <option value="year">За год</option>
+                            </select>
+                            <button class="btn btn--primary" onclick="generateFinancialReport()">Сформировать</button>
+                        </div>
+                        <div id="financialReportContent"></div>
+                    </div>
+
+                    <div class="report-card">
+                        <h3>Загруженность автопарка</h3>
+                        <p>Процент использования каждого автомобиля</p>
+                        <button class="btn btn--primary" onclick="generateOccupancyReport()">Сформировать</button>
+                        <div id="occupancyReportContent"></div>
+                    </div>
+
+                    <div class="report-card">
+                        <h3>Рейтинг автомобилей</h3>
+                        <p>Доходность по каждому автомобилю</p>
+                        <button class="btn btn--primary" onclick="generateVehicleRating()">Сформировать</button>
+                        <div id="vehicleRatingContent"></div>
+                    </div>
+
+                    <div class="report-card">
+                        <h3>Топ клиентов</h3>
+                        <p>Клиенты по количеству аренд</p>
+                        <button class="btn btn--primary" onclick="generateTopClients()">Сформировать</button>
+                        <div id="topClientsContent"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Users Section -->
+            <section id="users" class="section">
+                <div class="section-header">
+                    <h1>Управление пользователями</h1>
+                    <button class="btn btn--primary" onclick="showAddUserModal()">Добавить пользователя</button>
+                </div>
+
+                <div class="users-tabs">
+                    <button class="tab-btn active" data-tab="usersList">Пользователи</button>
+                    <button class="tab-btn" data-tab="actionsLog">История действий</button>
+                </div>
+
+                <div id="usersListTab" class="tab-content active">
+                    <div class="users-table-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>ФИО</th>
+                                    <th>Логин</th>
+                                    <th>Роль</th>
+                                    <th>Статус</th>
+                                    <th>Дата создания</th>
+                                    <th>Последний вход</th>
+                                    <th>Действия</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody">
+                                <!-- Users table rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="actionsLogTab" class="tab-content">
+                    <div class="actions-log-container">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Время</th>
+                                    <th>Пользователь</th>
+                                    <th>Действие</th>
+                                    <th>Объект</th>
+                                </tr>
+                            </thead>
+                            <tbody id="actionsLogTableBody">
+                                <!-- Actions log rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Settings Section -->
+            <section id="settings" class="section">
+                <div class="section-header">
+                    <h1>Настройки</h1>
+                </div>
+
+                <div class="settings-container">
+                    <div class="settings-card">
+                        <h3>Базовые тарифы</h3>
+                        <p>Рекомендуемые ставки, которые будут подставляться по умолчанию при создании договоров</p>
+                        <div class="settings-form">
+                            <div class="form-group">
+                                <label class="form-label">Почасовой тариф (₽)</label>
+                                <input type="number" id="hourlyRate" class="form-control" value="400">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Суточный тариф (₽)</label>
+                                <input type="number" id="dailyRate" class="form-control" value="2500">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Недельный тариф (₽)</label>
+                                <input type="number" id="weeklyRate" class="form-control" value="15000">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Месячный тариф (₽)</label>
+                                <input type="number" id="monthlyRate" class="form-control" value="50000">
+                            </div>
+                            <button class="btn btn--primary" onclick="saveTariffs()">Сохранить тарифы</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3>Штрафы</h3>
+                        <div class="settings-form">
+                            <div class="form-group">
+                                <label class="form-label">За превышение пробега (₽/км)</label>
+                                <input type="number" id="mileageFine" class="form-control" value="10">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">За задержку возврата (₽/день)</label>
+                                <input type="number" id="lateFine" class="form-control" value="1000">
+                            </div>
+                            <button class="btn btn--primary" onclick="saveFines()">Сохранить штрафы</button>
+                        </div>
+                    </div>
+
+                    <div class="settings-card">
+                        <h3>Напоминания</h3>
+                        <div class="settings-form">
+                            <div class="form-group">
+                                <label class="form-label">Предупреждать о истечении документов за (дней)</label>
+                                <input type="number" id="reminderDays" class="form-control" value="30">
+                            </div>
+                            <button class="btn btn--primary" onclick="saveReminders()">Сохранить настройки</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="modalOverlay" class="modal-overlay">
+        <!-- Add Vehicle Modal -->
+        <div id="addVehicleModal" class="modal">
+            <div class="modal-header">
+                <h3>Добавить автомобиль</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="vehicleForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Марка</label>
+                            <input type="text" id="vehicleBrand" name="brand" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Модель</label>
+                            <input type="text" id="vehicleModel" name="model" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Год выпуска</label>
+                            <input type="number" id="vehicleYear" name="year" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Госномер</label>
+                            <input type="text" id="vehiclePlate" name="license_plate" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">VIN</label>
+                            <input type="text" id="vehicleVin" name="vin" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Пробег (км)</label>
+                            <input type="number" id="vehicleMileage" name="mileage" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Класс</label>
+                            <select id="vehicleClass" name="vehicle_class" class="form-control" required>
+                                <option value="">Выберите класс</option>
+                                <option value="economy">Эконом</option>
+                                <option value="comfort">Комфорт</option>
+                                <option value="premium">Премиум</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Статус</label>
+                            <select id="vehicleStatus" name="status" class="form-control" required>
+                                <option value="available">Доступен</option>
+                                <option value="rented">В аренде</option>
+                                <option value="maintenance">В ремонте</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">ОСАГО до</label>
+                            <input type="date" id="vehicleOsago" name="osago_expiry" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">КАСКО до</label>
+                            <input type="date" id="vehicleKasko" name="kasko_expiry" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Техосмотр до</label>
+                        <input type="date" id="vehicleTechInspection" name="tech_inspection" class="form-control" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--outline" onclick="closeModal()">Отмена</button>
+                <button class="btn btn--primary" onclick="saveVehicle()">Сохранить</button>
+            </div>
+        </div>
+
+        <!-- Add Client Modal -->
+        <div id="addClientModal" class="modal">
+            <div class="modal-header">
+                <h3>Добавить арендатора</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="client-type-tabs">
+                    <button class="tab-btn active" data-type="individual">Физическое лицо</button>
+                    <button class="tab-btn" data-type="company">Юридическое лицо</button>
+                </div>
+
+                <form id="clientForm">
+                    <div id="individualFields" class="client-fields">
+                        <div class="form-group">
+                            <label class="form-label">ФИО</label>
+                            <input type="text" id="clientFullName" name="full_name" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Паспорт</label>
+                            <input type="text" id="clientPassport" name="passport" class="form-control" placeholder="4510 654321 выдан..." required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Адрес</label>
+                            <input type="text" id="clientAddress" name="address" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Водительское удостоверение</label>
+                            <input type="text" id="clientLicense" name="license_info" class="form-control" placeholder="77 АА 123456 категория B..." required>
+                        </div>
+                    </div>
+
+                    <div id="companyFields" class="client-fields" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label">Название организации</label>
+                            <input type="text" id="companyName" name="company_name" class="form-control">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">ИНН</label>
+                                <input type="text" id="companyInn" name="inn" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">КПП</label>
+                                <input type="text" id="companyKpp" name="kpp" class="form-control">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Контактное лицо</label>
+                            <input type="text" id="contactPerson" name="contact_person" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Телефон</label>
+                            <input type="tel" id="clientPhone" name="phone" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" id="clientEmail" name="email" class="form-control">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--outline" onclick="closeModal()">Отмена</button>
+                <button class="btn btn--primary" onclick="saveClient()">Сохранить</button>
+            </div>
+        </div>
+
+        <!-- Add Contract Modal -->
+        <div id="addContractModal" class="modal large">
+            <div class="modal-header">
+                <h3>Создать договор аренды</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="contractForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Автомобиль</label>
+                            <select id="contractVehicle" name="vehicle_id" class="form-control" required>
+                                <option value="">Выберите автомобиль</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Арендатор</label>
+                            <select id="contractClient" name="client_id" class="form-control" required>
+                                <option value="">Выберите арендатора</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Дата начала</label>
+                            <input type="date" id="contractStartDate" name="start_date" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Дата окончания</label>
+                            <input type="date" id="contractEndDate" name="end_date" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Тип тарифа</label>
+                        <select id="contractTariff" name="tariff_type" class="form-control" required onchange="updateTariffRate()">
+                            <option value="">Выберите тип тарифа</option>
+                            <option value="hourly">Почасовой</option>
+                            <option value="daily">Суточный</option>
+                            <option value="weekly">Недельный</option>
+                            <option value="monthly">Месячный</option>
+                        </select>
+                    </div>
+                    <div id="tariffRateGroup" class="form-group" style="display: none;">
+                        <label class="form-label" id="tariffRateLabel">Ставка (₽)</label>
+                        <input type="number" id="contractRate" name="tariff_rate" class="form-control" min="1" onchange="calculateContractTotal()">
+                        <small class="form-text">Введите свою ставку или используйте рекомендуемую</small>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Залог (₽)</label>
+                            <input type="number" id="contractDeposit" name="deposit" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Лимит пробега (км)</label>
+                            <input type="number" id="contractMileageLimit" name="mileage_limit" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Общая стоимость (₽)</label>
+                        <input type="number" id="contractTotalCost" name="total_cost" class="form-control" readonly>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--outline" onclick="closeModal()">Отмена</button>
+                <button class="btn btn--primary" onclick="saveContract()">Создать договор</button>
+            </div>
+        </div>
+
+        <!-- Add Income Modal -->
+        <div id="addIncomeModal" class="modal">
+            <div class="modal-header">
+                <h3>Добавить доход</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="incomeForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Дата</label>
+                            <input type="date" id="incomeDate" name="income_date" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Сумма (₽)</label>
+                            <input type="number" id="incomeAmount" name="amount" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Тип дохода</label>
+                        <select id="incomeType" name="income_type" class="form-control" required>
+                            <option value="">Выберите тип</option>
+                            <option value="rental">Арендная плата</option>
+                            <option value="fine">Штраф за нарушение условий</option>
+                            <option value="gps">Доп. услуги (GPS)</option>
+                            <option value="child_seat">Доп. услуги (детское кресло)</option>
+                            <option value="extra_driver">Доп. услуги (дополнительный водитель)</option>
+                            <option value="deposit_retention">Удержание из залога</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Источник (договор)</label>
+                        <select id="incomeContract" name="contract_id" class="form-control">
+                            <option value="">Выберите договор</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Описание</label>
+                        <textarea id="incomeDescription" name="description" class="form-control" rows="3"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--outline" onclick="closeModal()">Отмена</button>
+                <button class="btn btn--primary" onclick="saveIncome()">Сохранить</button>
+            </div>
+        </div>
+
+        <!-- Add User Modal -->
+        <div id="addUserModal" class="modal">
+            <div class="modal-header">
+                <h3 id="userModalTitle">Добавить пользователя</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="userForm">
+                    <input type="hidden" id="userId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">ФИО *</label>
+                            <input type="text" id="userFullName" name="full_name" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Логин *</label>
+                            <input type="text" id="userLogin" name="login" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Пароль *</label>
+                            <input type="password" id="userPassword" name="password" class="form-control" required minlength="6">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Роль *</label>
+                            <select id="userRole" name="role" class="form-control" required>
+                                <option value="">Выберите роль</option>
+                                <option value="administrator">Администратор</option>
+                                <option value="manager">Менеджер</option>
+                                <option value="accountant">Бухгалтер</option>
+                                <option value="operator">Оператор</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" id="userEmail" name="email" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Телефон</label>
+                            <input type="tel" id="userPhone" name="phone" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Статус</label>
+                        <select id="userStatus" name="status" class="form-control">
+                            <option value="active">Активен</option>
+                            <option value="blocked">Заблокирован</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--outline" onclick="closeModal()">Отмена</button>
+                <button class="btn btn--primary" onclick="saveUser()">Сохранить</button>
+            </div>
+        </div>
+
+        <!-- Edit Vehicle Modal -->
+        <div id="editVehicleModal" class="modal">
+            <div class="modal-header">
+                <h3>Редактировать автомобиль</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editVehicleForm">
+                    <input type="hidden" id="editVehicleId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Марка</label>
+                            <input type="text" id="editVehicleBrand" name="brand" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Модель</label>
+                            <input type="text" id="editVehicleModel" name="model" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Год выпуска</label>
+                            <input type="number" id="editVehicleYear" name="year" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Госномер</label>
+                            <input type="text" id="editVehiclePlate" name="license_plate" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">VIN</label>
+                            <input type="text" id="editVehicleVin" name="vin" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Пробег (км)</label>
+                            <input type="number" id="editVehicleMileage" name="mileage" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Класс</label>
+                            <select id="editVehicleClass" name="vehicle_class" class="form-control" required>
+                                <option value="economy">Эконом</option>
+                                <option value="comfort">Комфорт</option>
+                                <option value="premium">Премиум</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Статус</label>
+                            <select id="editVehicleStatus" name="status" class="form-control" required>
+                                <option value="available">Доступен</option>
+                                <option value="rented">В аренде</option>
+                                <option value="maintenance">В ремонте</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">ОСАГО до</label>
+                            <input type="date" id="editVehicleOsago" name="osago_expiry" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">КАСКО до</label>
+                            <input type="date" id="editVehicleKasko" name="kasko_expiry" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Техосмотр до</label>
+                        <input type="date" id="editVehicleTechInspection" name="tech_inspection" class="form-control" required>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--outline" onclick="closeModal()">Отмена</button>
+                <button class="btn btn--primary" onclick="updateVehicle()">Сохранить изменения</button>
+            </div>
+        </div>
+
+        <!-- Edit Client Modal -->
+        <div id="editClientModal" class="modal">
+            <div class="modal-header">
+                <h3>Редактировать арендатора</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editClientForm">
+                    <input type="hidden" id="editClientId">
+                    <input type="hidden" id="editClientType">
+                    <div id="editIndividualFields">
+                        <div class="form-group">
+                            <label class="form-label">ФИО</label>
+                            <input type="text" id="editClientFullName" name="full_name" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Паспорт</label>
+                            <input type="text" id="editClientPassport" name="passport" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Адрес</label>
+                            <input type="text" id="editClientAddress" name="address" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Водительское удостоверение</label>
+                            <input type="text" id="editClientLicense" name="license_info" class="form-control">
+                        </div>
+                    </div>
+                    <div id="editCompanyFields" style="display: none;">
+                        <div class="form-group">
+                            <label class="form-label">Название организации</label>
+                            <input type="text" id="editCompanyName" name="company_name" class="form-control">
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">ИНН</label>
+                                <input type="text" id="editCompanyInn" name="inn" class="form-control">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">КПП</label>
+                                <input type="text" id="editCompanyKpp" name="kpp" class="form-control">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Контактное лицо</label>
+                            <input type="text" id="editContactPerson" name="contact_person" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Телефон</label>
+                            <input type="tel" id="editClientPhone" name="phone" class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Email</label>
+                            <input type="email" id="editClientEmail" name="email" class="form-control">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--outline" onclick="closeModal()">Отмена</button>
+                <button class="btn btn--primary" onclick="updateClient()">Сохранить изменения</button>
+            </div>
+        </div>
+
+        <!-- Edit Contract Modal -->
+        <div id="editContractModal" class="modal large">
+            <div class="modal-header">
+                <h3>Редактировать договор</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="editContractForm">
+                    <input type="hidden" id="editContractId">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Автомобиль</label>
+                            <select id="editContractVehicle" name="vehicle_id" class="form-control" required>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Арендатор</label>
+                            <select id="editContractClient" name="client_id" class="form-control" required>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Дата начала</label>
+                            <input type="date" id="editContractStartDate" name="start_date" class="form-control" required onchange="calculateEditContractTotal()">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Дата окончания</label>
+                            <input type="date" id="editContractEndDate" name="end_date" class="form-control" required onchange="calculateEditContractTotal()">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Тип тарифа</label>
+                        <select id="editContractTariff" name="tariff_type" class="form-control" required onchange="updateEditTariffRate()">
+                            <option value="hourly">Почасовой</option>
+                            <option value="daily">Суточный</option>
+                            <option value="weekly">Недельный</option>
+                            <option value="monthly">Месячный</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" id="editTariffRateLabel">Ставка (₽)</label>
+                        <input type="number" id="editContractRate" name="tariff_rate" class="form-control" min="1" onchange="calculateEditContractTotal()">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Залог (₽)</label>
+                            <input type="number" id="editContractDeposit" name="deposit" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Лимит пробега (км)</label>
+                            <input type="number" id="editContractMileageLimit" name="mileage_limit" class="form-control">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Общая стоимость (₽)</label>
+                        <input type="number" id="editContractTotalCost" name="total_cost" class="form-control" readonly>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--outline" onclick="closeModal()">Отмена</button>
+                <button class="btn btn--primary" onclick="updateContract()">Сохранить изменения</button>
+            </div>
+        </div>
+
+        <!-- Add Expense Modal -->
+        <div id="addExpenseModal" class="modal">
+            <div class="modal-header">
+                <h3>Добавить расход</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="expenseForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label class="form-label">Дата</label>
+                            <input type="date" id="expenseDate" name="expense_date" class="form-control" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Сумма (₽)</label>
+                            <input type="number" id="expenseAmount" name="amount" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Категория</label>
+                        <select id="expenseCategory" name="category" class="form-control" required>
+                            <option value="">Выберите категорию</option>
+                            <option value="fuel">Топливо (ГСМ)</option>
+                            <option value="repair">Ремонт</option>
+                            <option value="maintenance">Техническое обслуживание</option>
+                            <option value="osago">Страховка ОСАГО</option>
+                            <option value="kasko">Страховка КАСКО</option>
+                            <option value="taxes">Налоги</option>
+                            <option value="washing">Мойка</option>
+                            <option value="tires">Шиномонтаж</option>
+                            <option value="fines">Штрафы ГИБДД</option>
+                            <option value="rent">Аренда помещения</option>
+                            <option value="salary">Зарплата сотрудников</option>
+                            <option value="marketing">Реклама и маркетинг</option>
+                            <option value="other">Прочие расходы</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Автомобиль (если применимо)</label>
+                        <select id="expenseVehicle" name="vehicle_id" class="form-control">
+                            <option value="">Общий расход</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Описание</label>
+                        <textarea id="expenseDescription" name="description" class="form-control" rows="3" required></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--outline" onclick="closeModal()">Отмена</button>
+                <button class="btn btn--primary" onclick="saveExpense()">Сохранить</button>
+            </div>
+        </div>
+
+        <!-- Supabase Instructions Modal -->
+        <div id="supabaseInstructionsModal" class="modal large">
+            <div class="modal-header">
+                <h3>🛠️ Настройка базы данных Supabase</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="supabase-instructions">
+                    <h4>🎆 Пошаговая инструкция:</h4>
+                    
+                    <div class="instruction-step">
+                        <div class="step-number">1</div>
+                        <div class="step-content">
+                            <h5>Регистрация в Supabase</h5>
+                            <p>Перейдите на <a href="https://supabase.com" target="_blank">supabase.com</a> и создайте бесплатный аккаунт</p>
+                        </div>
+                    </div>
+                    
+                    <div class="instruction-step">
+                        <div class="step-number">2</div>
+                        <div class="step-content">
+                            <h5>Создание проекта</h5>
+                            <p>Нажмите "New Project" и создайте новый проект с любым названием</p>
+                        </div>
+                    </div>
+                    
+                    <div class="instruction-step">
+                        <div class="step-number">3</div>
+                        <div class="step-content">
+                            <h5>Получение ключей</h5>
+                            <p>В панели проекта перейдите в Settings → API</p>
+                            <p>Скопируйте:</p>
+                            <ul>
+                                <li><strong>Project URL</strong> (например: https://xxx.supabase.co)</li>
+                                <li><strong>Anon Key</strong> (длинный ключ)</li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <div class="instruction-step">
+                        <div class="step-number">4</div>
+                        <div class="step-content">
+                            <h5>Настройка кода</h5>
+                            <p>Откройте файл <code>app.js</code> и замените в начале файла:</p>
+                            <div class="code-example">
+const SUPABASE_CONFIG = {<br>
+&nbsp;&nbsp;&nbsp;&nbsp;url: '<strong>ВАШ_PROJECT_URL</strong>',<br>
+&nbsp;&nbsp;&nbsp;&nbsp;anonKey: '<strong>ВАШ_ANON_KEY</strong>'<br>
+};
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="instruction-step">
+                        <div class="step-number">5</div>
+                        <div class="step-content">
+                            <h5>Создание таблиц</h5>
+                            <p>В Supabase перейдите в Table Editor и создайте таблицы:</p>
+                            <div class="tables-list">
+                                <div class="table-item">vehicles - автомобили</div>
+                                <div class="table-item">clients - арендаторы</div>
+                                <div class="table-item">contracts - договоры</div>
+                                <div class="table-item">users - пользователи</div>
+                                <div class="table-item">expenses - расходы</div>
+                                <div class="table-item">payments - платежи</div>
+                            </div>
+                            <p><strong>Важно:</strong> Каждая таблица должна иметь поле <code>id</code> (int8, primary key, auto-increment)</p>
+                        </div>
+                    </div>
+                    
+                    <div class="instruction-step">
+                        <div class="step-number">6</div>
+                        <div class="step-content">
+                            <h5>Запуск</h5>
+                            <p>Перезагрузите приложение. Баннер "Демо-режим" исчезнет, а данные будут сохраняться в облаке! 🎉</p>
+                        </div>
+                    </div>
+                    
+                    <div class="help-note">
+                        <h5>📞 Нужна помощь?</h5>
+                        <p>Документация Supabase: <a href="https://supabase.com/docs" target="_blank">supabase.com/docs</a></p>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn--primary" onclick="closeModal()">Понятно, спасибо!</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container"></div>
+
+    <script src="app.js"></script>
+<script>
+// Перехватываем ВСЕ запросы к Supabase
+const originalFetch = window.fetch;
+window.fetch = function(...args) {
+    if (args[0].includes('/clients')) {
+        console.log('=== ЗАПРОС К CLIENTS ===');
+        console.log('URL:', args[0]);
+        if (args[1] && args[1].body) {
+            console.log('Данные:', args[1].body);
+        }
+        console.log('========================');
+    }
+    return originalFetch.apply(this, args);
+};
+</script>
+<script>
+// Переопределяем метод insert для получения детальной ошибки
+const originalInsert = SupabaseClient.prototype.insert;
+SupabaseClient.prototype.insert = async function(table, data) {
+    try {
+        const url = `${this.url}/rest/v1/${table}`;
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: this.headers,
+            body: JSON.stringify(data)
+        });
+        
+        if (!response.ok) {
+            const errorText = await response.text();
+            console.error('=== ДЕТАЛЬНАЯ ОШИБКА ОТ SUPABASE ===');
+            console.error('Статус:', response.status);
+            console.error('Текст ошибки:', errorText);
+            console.error('Отправленные данные:', JSON.stringify(data, null, 2));
+            console.error('===================================');
+            
+            // Показываем пользователю
+            alert('ОШИБКА SUPABASE: ' + errorText.substring(0, 200));
+            
+            throw new Error(errorText);
+        }
+        
+        return await response.json();
+    } catch (error) {
+        console.error('Полная ошибка:', error);
+        throw error;
+    }
+};
+
+console.log('✅ Детальное логирование ошибок включено');
+</script>
+</body>
+</html>
